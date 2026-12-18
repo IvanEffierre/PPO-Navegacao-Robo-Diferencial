@@ -1,16 +1,16 @@
-# RoboRAN — Avaliação Experimental de Navegação com PPO
+# Avaliação Experimental de Navegação com PPO para Robô Diferencial: Comparação por Simulador 2D
 
-## 1. Apresentação
+## 1. 🎯 Apresentação e Objetivo  
 
-Este projeto apresenta uma extensão experimental do trabalho RoboRAN, baseada na avaliação de um checkpoint PPO (Proximal Policy Optimization) pré-treinado associado à tarefa Turtlebot2 GoThroughPositions.
+Este projeto apresenta uma extensão ``experimental`` do trabalho RoboRAN, baseada na avaliação de um checkpoint PPO (Proximal Policy Optimization) pré-treinado associado à tarefa Turtlebot2 GoThroughPositions.
 
-O estudo investiga o comportamento da política em um simulador cinemático bidimensional independente, compara seu desempenho com um controlador clássico e realiza uma análise de ablação do bloco de observação associado ao próximo waypoint.
+O estudo investiga o comportamento da política em um simulador cinemático bidimensional independente, programado por **Valdivan Ramos,** comparando o seu desempenho com um controlador clássico e realiza uma análise de **ablação do bloco de observação** associado ao próximo waypoint, sendo parte do trabalho final para a disciplina ``ESP004 — SISTEMAS AUTÔNOMOS ROBÓTICOS, do Mestrado Profissional em Engenharia de Sistemas e Produtos - PPGESP.``
 
 A avaliação contempla três trajetórias, cinco poses iniciais e métricas quantitativas de navegação. Também inclui uma variante experimental da política, obtida por alteração na representação da observação, mantendo os pesos pré-treinados.
 
-Esta entrega não constitui uma reprodução integral do ambiente Isaac Lab, nem uma validação em robô físico. Os resultados devem ser interpretados considerando as condições e limitações do simulador implementado.
+Esta entrega **não constitui uma reprodução integral** do ambiente Isaac Lab, do framework RoboRAN, nem uma validação em robô físico. Os resultados devem ser interpretados considerando as condições e limitações do simulador implementado.
 
-## 2. Organização do projeto
+## 2. 📖 Organização do projeto
 
 A entrega está organizada da seguinte forma:
 
@@ -34,19 +34,30 @@ entrega_final/
 │   ├── gerar_video_mp4.py
 │   └── demais arquivos do simulador e da inferência
 ├── slides/
-│   └── apresentacao_RoboRAN.pptx
+│   └── Avaliação de uma Política PPO Pré-treinada(apresentação).pdf
 ├── video/
 │   └── comparacao_turtlebot.mp4
+|   └── Vídeos Simulação.mp4
 └── README.md
 ```
 
-A estrutura acima descreve a organização dos artefatos da entrega. Os nomes dos arquivos e diretórios devem corresponder aos disponibilizados no pacote.
-
-## 3. Requisitos de execução
+## 3. 🧪 Requisitos de execução
 
 ### 3.1. Tecnologias utilizadas
 
-\<p align="left">   \<img src="[https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white](https://img.shields.io/badge/Python-3776AB?style=for-the-badge\&logo=python\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white](https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge\&logo=pytorch\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white](https://img.shields.io/badge/NumPy-013243?style=for-the-badge\&logo=numpy\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Matplotlib-11557C?style=for-the-badge&logo=matplotlib&logoColor=white](https://img.shields.io/badge/Matplotlib-11557C?style=for-the-badge\&logo=matplotlib\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/ROS_2-22314E?style=for-the-badge&logo=ros&logoColor=white](https://img.shields.io/badge/ROS_2-22314E?style=for-the-badge\&logo=ros\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Gazebo-5A5A5A?style=for-the-badge&logo=gazebo&logoColor=white](https://img.shields.io/badge/Gazebo-5A5A5A?style=for-the-badge\&logo=gazebo\&logoColor=white)" /> \</p>
+
+<p align="left">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white" />
+  <img src="https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white" />
+  <img src="https://img.shields.io/badge/Matplotlib-11557C?style=for-the-badge&logo=matplotlib&logoColor=white" />
+  <img src="https://img.shields.io/badge/ROS_2-22314E?style=for-the-badge&logo=ros&logoColor=white" />
+  <img src="https://img.shields.io/badge/Gazebo-5A5A5A?style=for-the-badge&logo=gazebo&logoColor=white" />
+  <img src="https://img.shields.io/badge/Pillow-13.0.0-3776AB?style=for-the-badge" />
+<img src="https://img.shields.io/badge/FFmpeg-MP4_Video-007808?style=for-the-badge&logo=ffmpeg&logoColor=white" />
+<img src="https://img.shields.io/badge/Ubuntu-24.04_LTS-E95420?style=for-the-badge&logo=ubuntu&logoColor=white" />
+</p>
+
 
 ### 3.2. Ambiente utilizado
 
@@ -68,11 +79,11 @@ A instalação do PyTorch pode variar conforme o sistema operacional, a versão 
 
 [https://pytorch.org/get-started/locally/](https://pytorch.org/get-started/locally/)
 
-## 4. Passo a passo para reprodução
+## 4. ▶️ Passo a passo para reprodução
 
 ### 4.1. Obtenção dos arquivos
 
-Obtenha o pacote de entrega do projeto RoboRAN e extraia seu conteúdo em um diretório local.
+Obtenha o pacote de entrega do projeto RoboRAN e extraia seu conteúdo em um diretório local. Tal artefato encontra-se no repositório oficial do projeto. Consulte-o!
 
 Verifique se estão presentes os seguintes componentes:
 
@@ -216,7 +227,7 @@ A análise sugere sensibilidade da política à informação fornecida pelo bloc
 
 A reprodução dos resultados deve considerar as mesmas condições experimentais, trajetórias, poses iniciais, configurações e critérios de sucesso definidos nos scripts.
 
-## 5. Modelo PPO utilizado
+## 5. 🖥️ Modelo PPO utilizado
 
 O arquivo `best_agent.pt` contém o checkpoint pré-treinado utilizado na inferência da política.
 
@@ -228,7 +239,7 @@ Esta entrega utiliza os pesos pré-treinados. Não foi realizado um novo treinam
 
 O checkpoint foi testado por meio do carregamento dos pesos, da normalização da observação e da inferência de uma ação no ambiente Python utilizado no projeto.
 
-## 6. Simulador e escopo experimental
+## 6. 💾 Simulador e escopo experimental
 
 O simulador implementa um modelo cinemático planar para representar a pose do robô por posição e orientação.
 
@@ -238,7 +249,7 @@ O ambiente implementado é uma simulação independente e simplificada. Não con
 
 Os resultados são válidos dentro das condições experimentais implementadas e não demonstram, por si só, generalização para outros ambientes ou superioridade universal de um controlador.
 
-## 7. Resultados experimentais
+## 7. 📜 Resultados experimentais
 
 A avaliação fatorial considerou três trajetórias — L, U e ZigueZague — e cinco poses iniciais, totalizando 15 combinações por controlador.
 
@@ -250,7 +261,7 @@ Na trajetória ZigueZague, a política PPO original apresentou uma falha. A vari
 
 A ablação sugere sensibilidade da política à informação fornecida nesse bloco de observação. Entretanto, os resultados não estabelecem, isoladamente, uma relação causal nem permitem afirmar superioridade universal da variante.
 
-## 8. Proveniência e licenças
+## 8. 🗂️ Proveniência e licenças
 
 O trabalho toma como referência os seguintes repositórios públicos:
 
@@ -267,7 +278,7 @@ Assim, a presença do checkpoint no pacote documenta o artefato utilizado experi
 
 Os scripts, adaptações e experimentos específicos desta avaliação devem ser distinguidos dos componentes e materiais de terceiros utilizados como referência.
 
-## 9. Artefatos da entrega
+## 9. 🔖 Artefatos da entrega
 
 A entrega inclui:
 
@@ -281,10 +292,32 @@ A entrega inclui:
 - `slides/apresentacao_RoboRAN.pptx`: apresentação do projeto.
 - `video/comparacao_turtlebot.mp4`: vídeo demonstrativo da comparação.
 
-## 10. Considerações finais
+## 10. 📄 Considerações finais
 
-Esta entrega documenta uma avaliação experimental de uma política PPO pré-treinada em um simulador cinemático bidimensional independente, com comparação com um controlador clássico e análise de uma variante da observação.
+Esta entrega documenta uma avaliação experimental de uma política PPO pré-treinada em um simulador cinemático bidimensional independente programado em Linguagem Python, por Valdivan Ramos, em comparação com um controlador clássico e análise de uma variante da observação.
 
 O procedimento de reprodução contempla a preparação do ambiente Python, a execução dos experimentos, a avaliação da variante, a geração dos gráficos e a produção do vídeo demonstrativo.
 
 Os resultados são válidos dentro do escopo e das condições implementadas. A reprodução no ambiente Isaac Lab, a validação em robô físico e a investigação de generalização permanecem como possibilidades de trabalhos futuros.
+
+
+## 🧩 Perfil e Propósito Profissional
+
+### 🎓 Autor  
+**Valdivan F. Ramos** – 📌Analista de Sistemas Multidisciplinar | Mestrando em Eng. de Sistemas e Produtos | Docência/Pesquisa/Gestão | Eng. de Requisitos/CC | Ciência de Dados/Big Data | Dir. Digital/Compliance/LGPD | Redes/IoT/IIoT. Atuação com foco em análise de dados aplicada à educação, desenvolvimento técnico-científico e construção de ferramentas interativas que orientam a tomada de decisão.
+
+
+### 📚 Educação com Propósito  
+> “Ensinar linguagens de programação é mais do que ensinar algoritmos e códigos.  
+> É educar mentes capazes de resolver problemas complexos da realidade, unindo teoria e prática, sem desprezar os valores humanos.  
+> Mas educação e valores só fazem sentido quando estão a serviço da sociedade.”  
+> — Valdivan F. Ramos
+
+---
+
+### 📄 Referência para Currículo Lattes  
+**Título:** PPO - Navegação Robô Diferencial.  
+**Tipo de produção técnica:** Desenvolvimento de Software / Robótica Terrestre / Simulação
+**Ano:** 2026  
+**Descrição:** Esta atividade faz parte das atividades acadêmicas desenvolvidas no âmbito do curso de Mestrado Profissional em Engenharia de Sistemas e Produtos - PPGESP/IFBA, tendo sido proposta e solicitada pelo professor responsável pela disciplina como parte do processo de aprendizagem e avaliação. O trabalho tem como objetivo aplicar, na prática, os conhecimentos teóricos e técnicos abordados ao longo da disciplina "Sistemas Autonomos Robóticos", proporcionando a oportunidade de desenvolver, implementar e avaliar uma solução utilizando os conceitos e ferramentas estudados.
+**Disponível em:** [https://github.com/IvanEffierre/PPO-Navegacao-Robo-Diferencial](https://github.com/IvanEffierre/PPO-Navegacao-Robo-Diferencial)

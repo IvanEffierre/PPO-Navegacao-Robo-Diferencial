@@ -1,0 +1,576 @@
+\documentclass[conference,a4paper]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{../figuras/}}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\title{Evaluation of a Pre-trained PPO Policy for Differential-Drive Robot Navigation: Comparison with Classical Control and Analysis of Observation Representation}
+
+\author{
+\IEEEauthorblockN{
+Valdivan França Ramos,
+José Alberto Díaz Amado, and
+João Erivando Soares Marques}
+\IEEEauthorblockA{
+Graduate Program in Systems and Product Engineering (PPGESP)\\
+Federal Institute of Bahia (IFBA), Vitória da Conquista, BA, Brazil\\
+valdivan.franca@ifba.edu.br,
+jose\_diaz@ifba.edu.br,
+erivando@ifba.edu.br}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This work presents an experimental extension of the robotic
+navigation evaluation based on the RoboRAN framework. We
+investigate a control policy previously trained with Proximal
+Policy Optimization (PPO), applied to the
+\textit{GoThroughPositions} task in an independent two-dimensional
+kinematic simulator, without retraining the network weights.
+The evaluation expands the analysis of the policy behavior
+through three path geometries and five initial poses, comparing
+it with a classical proportional controller in 30 executions.
+The metrics include success rate, number of steps, traveled
+distance, and final error. While both controllers completed
+all episodes on the L-shaped and U-shaped paths, PPO achieved
+80\% success on the zigzag path, compared with 100\% for the
+classical controller. As an additional investigation, an
+exploratory ablation of the observation block associated with
+the next waypoint was conducted, keeping the network weights
+unchanged. In this additional evaluation, the variant completed
+all five zigzag scenarios. The results indicate that policy
+behavior is sensitive to observation representation and
+evaluation conditions. The contribution lies in extending the
+experimental study of RoboRAN and preliminarily investigating
+this sensitivity, without claiming a full reproduction of the
+original training environment or demonstrating general
+superiority.
+\end{abstract}
+
+\begin{IEEEkeywords}
+mobile robotics, differential-drive robot, reinforcement
+learning, PPO, autonomous navigation, classical control.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Autonomous navigation in mobile robots involves the ability
+to reach target positions through motion commands computed
+from the robot state and path characteristics. In differential-
+drive robots, linear and angular velocity control enables
+translations and rotations in the plane, requiring the
+relationship between vehicle orientation, position, and
+motion to be considered \cite{siegwart2011,ferreira2023}.
+
+Classical feedback-based controllers are widely used due to
+their simplicity and interpretability. In parallel,
+reinforcement learning methods make it possible to obtain
+control policies through interaction with simulated
+environments, approximating control decisions using neural
+networks \cite{sutton2018,schulman2017}.
+
+Proximal Policy Optimization (PPO) is a policy optimization
+algorithm that uses a clipped objective function to
+iteratively update the learned policy \cite{schulman2017}.
+The RoboRAN framework provides a structure for training,
+evaluating, and deploying reinforcement-learning-based
+navigation policies on different robotic platforms
+\cite{roboran2025}. In this context, pre-trained policies
+make it possible to investigate their behavior under
+different evaluation conditions without requiring
+additional training.
+
+This work proposes an experimental extension of the
+evaluation presented by RoboRAN. Rather than fully
+reproducing the original Isaac Lab-based environment, we
+use the PPO checkpoint provided for the
+\textit{GoThroughPositions} task in an independent
+two-dimensional kinematic simulator developed in Python.
+This approach allows a broader comparative analysis across
+three path geometries and five initial poses, under
+equivalent evaluation conditions for the neural policy
+and a classical proportional controller.
+
+In addition to performance comparison, we investigate
+a PPO policy failure through an exploratory observation
+ablation. In this stage, only the input block associated
+with the next waypoint is modified, while the network
+weights and checkpoint normalizer are kept unchanged.
+The aim is to preliminarily examine the policy's
+sensitivity to the information provided as input.
+
+The contributions of this work are:
+\begin{itemize}
+    \item an experimental extension of the evaluation of
+    a pre-trained RoboRAN PPO policy in an independent
+    2D kinematic simulator, with three paths and five
+    initial poses;
+    \item a quantitative comparison between the neural
+    policy and a classical proportional controller under
+    equivalent conditions, considering success, steps,
+    traveled distance, and final error;
+    \item an exploratory investigation of policy
+    sensitivity to next-waypoint representation through
+    an ablation that keeps the network weights unchanged.
+\end{itemize}
+
+The contribution is not the proposal of a new
+reinforcement learning algorithm, but the experimental
+extension of the evaluation of the provided policy and
+the analysis of a specific behavior related to observation
+representation. The conclusions are limited to the
+kinematic model, checkpoint, and scenarios actually
+evaluated.
+
+\section{Related Work}
+
+Schulman et al. proposed PPO as a policy-gradient
+algorithm that allows multiple updates using collected
+data, aiming to provide stability and implementation
+simplicity \cite{schulman2017}. The general foundations
+of reinforcement learning and agent-environment
+interaction are presented by Sutton and Barto
+\cite{sutton2018}.
+
+RoboRAN, used as a reference in this study, proposes
+a unified framework for training and deploying
+reinforcement-learning-based robotic navigation policies.
+The work presents different platforms and tasks,
+including ground-robot navigation \cite{roboran2025}.
+The skrl library, used in the reinforcement-learning
+ecosystem associated with the checkpoint, provides
+modular components for implementing such algorithms
+\cite{skrl2023}.
+
+Regarding differential-drive robot control, kinematic
+models relate linear and angular velocities to changes
+in robot position and orientation. These foundations
+are discussed in mobile robotics textbooks and studies
+on the modeling and control of differential-drive
+platforms \cite{siegwart2011,ferreira2023}.
+
+This study does not seek to fully reproduce the RoboRAN
+training environment. Instead, it evaluates the behavior
+of a checkpoint provided by the framework in a
+simplified kinematic environment, compares it with
+a classical baseline, and investigates a controlled
+change in observation representation.
+
+\section{Background and Methodology}
+
+\subsection{Kinematic Model}
+
+The robot is represented by its pose in the plane,
+$q=(x,y,\theta)$, where $x$ and $y$ denote its position
+and $\theta$ denotes its orientation. The control
+velocities are the linear velocity $v$ and angular
+velocity $\omega$. The kinematic model is:
+
+\begin{equation}
+\dot{x}=v\cos(\theta),
+\end{equation}
+
+\begin{equation}
+\dot{y}=v\sin(\theta),
+\end{equation}
+
+\begin{equation}
+\dot{\theta}=\omega.
+\end{equation}
+
+Numerical integration is performed with a time step of
+$\Delta t=0.1$ s. The model is kinematic and does not account
+for motor dynamics, collisions, or slippage.
+
+\subsection{PPO-Based Policy}
+
+The evaluated policy uses a pre-trained RoboRAN
+checkpoint for the \textit{GoThroughPositions} task,
+associated with the Turtlebot2 robot. The network has
+11 inputs, hidden layers with 128, 64, and 32 neurons,
+and two outputs. The hidden layers use ELU activation,
+while the output layer uses the hyperbolic tangent
+function.
+
+Inference uses the checkpoint weights and the state
+preprocessor stored with the model. No additional
+training was performed. Deterministic policy outputs
+are used in the comparative experiments.
+
+The observation includes robot velocities, distance
+and angular error relative to the current goal,
+information about the next goal, and the last executed
+actions. Its total dimensionality is 11 elements.
+
+\subsection{Classical Controller}
+
+The baseline is a proportional controller that
+computes the angular error relative to the goal and
+adjusts the linear and angular velocities. Angular
+velocity is proportional to the orientation error,
+while linear velocity is reduced when the robot is
+not facing the desired direction:
+
+\begin{equation}
+\omega = 1.5 e_\theta,
+\end{equation}
+
+\begin{equation}
+v = 0.5\min(1,d)\max(0,\cos(e_\theta)),
+\end{equation}
+
+where $d$ is the distance to the goal and
+$e_\theta$ is the normalized angular error. Commands
+are clipped to the ranges defined by the action
+interface.
+
+\subsection{Observation Analysis}
+
+An exploratory ablation was conducted in which the
+three-element block associated with the next goal is
+replaced with the vector $[0,1,0]$. The network weights
+and preprocessor remain unchanged. This modification
+allows us to investigate the policy's sensitivity to
+the input representation, without claiming that it
+constitutes a verified correction to the original model.
+
+
+
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  bloco/.style={
+    draw, rounded corners, align=center,
+    minimum width=2.7cm, minimum height=0.9cm,
+    font=\footnotesize
+  },
+  seta/.style={-{Latex[length=2mm]}, thick}
+]
+
+\node[bloco] (obs) at (0,0)
+{Observation\\current state and goals};
+
+\node[bloco] (ppo) at (4,1.2)
+{PPO Policy\\checkpoint and normalizer};
+
+\node[bloco] (classico) at (4,-1.2)
+{Classical Controller\\proportional};
+
+\node[bloco] (sim) at (8,0)
+{2D Kinematic Simulator\\differential-drive robot};
+
+\node[bloco] (metricas) at (12,0)
+{Metrics\\success, steps,\\distance, and final error};
+
+\draw[seta] (obs.east) -- (ppo.west);
+\draw[seta] (obs.east) -- (classico.west);
+\draw[seta] (ppo.east) -- (sim.north west);
+\draw[seta] (classico.east) -- (sim.south west);
+\draw[seta] (sim.east) -- (metricas.west);
+
+\draw[seta] (sim.south) -- (8,-2.5)
+  -- node[midway,below,font=\footnotesize]
+  {updated state} (0,-2.5)
+  -- (obs.south);
+
+\end{tikzpicture}
+\caption{Observation, decision, execution, and feedback flow in the experimental environment, considering three paths and five initial conditions.}
+\label{fig:arquitetura}
+\end{figure*}
+
+
+
+\section{Implementation and Experiments}
+
+The simulator was developed in Python, using
+NumPy for the kinematic model and PyTorch for neural
+policy inference. The environment uses a tolerance
+of 0.3 m for reaching each goal and a maximum limit
+of 500 steps per episode.
+
+
+\subsection{Potential Integration with ROS 2}
+
+Although the experiments in this work were
+conducted in an independent Python environment, the
+architecture allows for future integration with ROS 2
+\cite{rosconcepts}. In such a configuration, a robot
+state node could receive odometry data through the
+\texttt{nav\_msgs/Odometry} message, while an inference
+node would execute the PPO policy and publish velocity
+commands using \texttt{geometry\_msgs/Twist}
+\cite{rosinterfaces}. A classical control node could
+implement the baseline strategy, allowing the
+controllers to be switched without modifying the
+robot communication interface. This integration is
+a possible extension of the work, not a feature
+implemented or evaluated in the experiments presented.
+
+Three path geometries were evaluated: an L-shaped
+path, a U-shaped path, and a zigzag path. Each geometry
+was executed from five initial poses, totaling 15
+episodes per controller and 30 executions in the
+main comparison.
+
+The metrics were success rate, number of steps,
+traveled distance, and final error relative to the
+goal. Aggregated results are presented as the mean
+and sample standard deviation across the five initial
+conditions for each path.
+
+\section{Results and Discussion}
+
+\subsection{Controller Comparison}
+
+
+\begin{table*}[!t]
+\centering
+\caption{Controller comparison results}
+\label{tab:resultados}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{llrrrr}
+\toprule
+Path & Controller & Success (\%) &
+Steps (mean $\pm$ SD) &
+Distance (mean $\pm$ SD) &
+Final error (mean $\pm$ SD) \\
+\midrule
+L & PPO & 100 & $163.60 \pm 16.86$ & $8.536 \pm 1.057$ & $0.276 \pm 0.019$ \\
+L & Classical & 100 & $136.40 \pm 6.43$ & $4.048 \pm 0.389$ & $0.293 \pm 0.003$ \\
+U & PPO & 100 & $208.60 \pm 25.66$ & $10.850 \pm 1.457$ & $0.275 \pm 0.022$ \\
+U & Classical & 100 & $167.80 \pm 5.36$ & $5.175 \pm 0.381$ & $0.290 \pm 0.006$ \\
+Zigzag & PPO & 80 & $207.60 \pm 164.18$ & $12.387 \pm 11.048$ & $0.830 \pm 1.231$ \\
+Zigzag & Classical & 100 & $169.60 \pm 8.65$ & $5.145 \pm 0.661$ & $0.289 \pm 0.003$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+Values represent the mean and sample standard deviation
+across the five initial conditions for each path. The
+success rate is the proportion of episodes that reached
+all goals within the step limit.
+
+
+\subsection{Analysis of the Zigzag Path Failure}
+
+
+Episode C3 on the zigzag path was the only failure
+of the PPO policy in the factorial evaluation. Starting
+from pose $(0,0.5,0)$, the policy did not reach any of
+the three goals and reached the 500-step limit. The
+traveled distance was 32.077 m and the final error was
+3.031 m. Under the same conditions, the classical
+controller completed the path in 177 steps, traveling
+5.560 m.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{falha_ppo_c3.png}
+\caption{Failure of the original PPO policy on the
+zigzag path, initial condition C3.}
+\label{fig:falha}
+\end{figure}
+
+This failure strongly affects the PPO mean and
+standard deviation on this path. Therefore, the mean
+number of steps and traveled distance should be
+interpreted together with the success rate, rather
+than in isolation.
+
+
+\subsection{Ablation of Observation Representation}
+
+
+In the exploratory analysis, replacing the observation
+block associated with the next goal was evaluated using
+the same five initial poses on the zigzag path. The
+original policy achieved four successes out of five
+episodes (80\%). The variant achieved five successes
+out of five episodes (100\%), with a mean of
+$137.0 \pm 15.60$ steps and a traveled distance of
+$8.158 \pm 1.294$ m.
+
+\begin{table}[!t]
+\centering
+\caption{Ablation results on the zigzag path}
+\label{tab:ablacao}
+\begin{tabular}{lrr}
+\toprule
+Configuration & Success & Steps (mean $\pm$ SD) \\
+\midrule
+Original PPO & 80\% & $207.60 \pm 164.18$ \\
+PPO variant & 100\% & $137.00 \pm 15.60$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{ablation_ppo.png}
+\caption{Success-rate comparison in the exploratory
+observation analysis.}
+\label{fig:ablacao}
+\end{figure}
+
+The result suggests that the policy is sensitive to
+observation representation. However, since the analysis
+was conducted with only five initial conditions and
+modified the input provided to the network, it does not
+establish that the change is a general correction or
+that a definitive causal relationship exists.
+
+
+\subsection{Limitations}
+
+The experiments were conducted in a custom
+two-dimensional kinematic simulator. Therefore, the
+results do not represent a full reproduction of the
+Isaac Lab environment used for the original training,
+nor validation on a physical robot. The policy was
+evaluated using deterministic inference and a limited
+set of paths and initial conditions. The observation
+analysis is exploratory and does not allow definitive
+causal attribution of the observed behavior.
+
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{taxa_sucesso.png}
+\caption{Controller success rates across the three paths.}
+\label{fig:sucesso}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{distancia.png}
+\caption{Distance traveled by the controllers across the paths.}
+\label{fig:distancia}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{passos.png}
+\caption{Number of steps per controller and path.}
+\label{fig:passos}
+\end{figure}
+
+\section{Conclusion}
+
+This work presented an experimental extension of the
+evaluation of a pre-trained PPO policy provided by the
+RoboRAN framework. The policy was executed in an
+independent two-dimensional kinematic simulator and
+compared with a classical proportional controller
+across three path geometries and five initial poses,
+totaling 30 executions in the main evaluation.
+
+The results showed that both controllers completed
+all episodes on the L-shaped and U-shaped paths.
+On the zigzag path, the PPO policy achieved an 80\%
+success rate, while the classical controller completed
+all five episodes. Across the three geometries, the
+classical controller traveled shorter average distances.
+These results characterize the behavior observed under
+the tested conditions and do not establish the
+universal superiority of either approach.
+
+As an additional contribution, an exploratory ablation
+of the observation block associated with the next
+waypoint was conducted. Keeping the policy weights and
+checkpoint normalizer unchanged, this block was replaced
+with a fixed vector at the simulator input. On the
+zigzag path, the variant completed all five evaluated
+scenarios, compared with the 80\% success rate of the
+original policy. This result provides preliminary
+evidence of sensitivity to observation representation,
+but does not demonstrate definitive causality or
+guarantee that the same modification will provide
+benefits in other scenarios.
+
+The contribution of this study therefore lies in the
+experimental extension of the RoboRAN evaluation, the
+comparison with a classical controller, and the initial
+investigation of one component of the policy observation.
+The main limitations include the use of a kinematic
+model without obstacles or detailed physical dynamics,
+the restricted number of paths and initial conditions,
+and the use of a specific checkpoint. The environment
+does not fully reproduce the Isaac Lab environment
+used for the original training.
+
+Future work will include expanding the set of paths
+and initial conditions, repeating tests with different
+random seeds where applicable, investigating alternative
+observation representations, and evaluating the policy
+in more complete physics-based simulators and,
+subsequently, on a real robotic platform.
+
+\section*{Acknowledgments}
+
+The authors used ChatGPT (OpenAI) to assist in revising and improving the clarity and organization of the abstract. The authors reviewed the suggested revisions and take full responsibility for the final content of the manuscript.
+
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{00}
+
+\bibitem{roboran2025}
+M. M. El Hariry, A. Richard, R. Marsal i Castellarnau et al.,
+``RoboRAN: A Unified Robotics Framework for Reinforcement
+Learning-Based Autonomous Navigation,''
+\textit{Transactions on Machine Learning Research}, 2025,
+doi: 10.48550/arXiv.2505.14526.
+
+\bibitem{schulman2017}
+J. Schulman, F. Wolski, P. Dhariwal, A. Radford, and O. Klimov,
+``Proximal Policy Optimization Algorithms,''
+arXiv:1707.06347, 2017.
+
+\bibitem{siegwart2011}
+R. Siegwart, I. R. Nourbakhsh, and D. Scaramuzza,
+\textit{Introduction to Autonomous Mobile Robots},
+2nd ed. Cambridge, MA, USA: MIT Press, 2011.
+
+\bibitem{sutton2018}
+R. S. Sutton and A. G. Barto,
+\textit{Reinforcement Learning: An Introduction},
+2nd ed. Cambridge, MA, USA: MIT Press, 2018.
+
+\bibitem{ferreira2023}
+M. Ferreira, L. Moreira, and A. Lopes,
+``Differential drive kinematics and odometry for a mobile
+robot using TwinCAT,''
+\textit{Electronic Research Archive}, vol. 31, no. 4,
+pp. 1789--1803, 2023, doi: 10.3934/era.2023092.
+
+\bibitem{skrl2023}
+A. Serrano-Muñoz, D. Chrysostomou, S. Bøgh, and
+N. Arana-Arexolaleiba,
+``skrl: Modular and Flexible Library for Reinforcement
+Learning,''
+\textit{Journal of Machine Learning Research},
+vol. 24, no. 254, pp. 1--9, 2023.
+
+\bibitem{rosconcepts}
+Open Robotics, ``ROS 2: Concepts,'' Official documentation.
+[Online]. Available: \url{https://docs.ros.org/}
+
+\bibitem{rosinterfaces}
+Open Robotics, ``Topics, services, and actions,''
+Official ROS 2 documentation.
+[Online]. Available:
+\url{https://docs.ros.org/en/rolling/How-To-Guides/Topics-Services-Actions.html}
+
+\end{thebibliography}
+
+\end{document}

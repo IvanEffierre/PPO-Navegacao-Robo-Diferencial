@@ -1,0 +1,574 @@
+\documentclass[conference,a4paper]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{../figuras/}}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\title{Avaliação de uma Política PPO Pré-treinada para Navegação
+de um Robô Diferencial: Comparação com Controle Clássico
+e Análise da Representação da Observação}
+
+\author{
+\IEEEauthorblockN{
+Valdivan França Ramos,
+José Alberto Díaz Amado e
+João Erivando Soares Marques}
+\IEEEauthorblockA{
+Programa de Pós-Graduação em Engenharia de Sistemas e Produtos\\
+Instituto Federal da Bahia (IFBA), Vitória da Conquista, BA, Brasil\\
+valdivan.franca@ifba.edu.br,
+jose\_diaz@ifba.edu.br,
+erivando@ifba.edu.br}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Este trabalho apresenta uma extensão experimental da avaliação
+de navegação robótica baseada no framework RoboRAN. Investiga-se
+uma política de controle treinada previamente com Proximal Policy
+Optimization (PPO), aplicada à tarefa \textit{GoThroughPositions}
+em um simulador cinemático bidimensional independente, sem
+retreinamento dos pesos. A avaliação amplia a análise do
+comportamento da política por meio de três geometrias de percurso
+e cinco poses iniciais, comparando-a com um controlador
+proporcional clássico em 30 execuções. São consideradas taxa de
+sucesso, número de passos, distância percorrida e erro final.
+Enquanto ambos os controladores concluíram todos os episódios
+nas trajetórias em L e U, o PPO apresentou 80\% de sucesso na
+trajetória em zigue-zague, contra 100\% do controlador clássico.
+Como investigação adicional, realizou-se uma ablação exploratória
+do bloco de observação associado ao próximo waypoint, mantendo
+inalterados os pesos da rede. Nessa avaliação adicional, a
+variante completou os cinco cenários da trajetória em zigue-zague.
+Os resultados evidenciam a sensibilidade do comportamento da
+política à representação da observação e às condições de
+avaliação. A contribuição consiste na ampliação experimental
+do estudo do RoboRAN e na investigação preliminar dessa
+sensibilidade, sem pretender reproduzir integralmente o ambiente
+original de treinamento ou demonstrar superioridade geral.
+\end{abstract}
+
+\begin{IEEEkeywords}
+robótica móvel, robô diferencial, aprendizado por reforço,
+PPO, navegação autônoma, controle clássico.
+\end{IEEEkeywords}
+
+\section{Introdução}
+
+A navegação autônoma de robôs móveis envolve a capacidade
+de alcançar posições de destino por meio de comandos de
+movimento calculados a partir do estado do robô e das
+características do percurso. Em robôs diferenciais, o controle
+de velocidade linear e angular permite executar deslocamentos
+e rotações no plano, sendo necessário considerar a relação
+entre orientação, posição e movimento do veículo
+\cite{siegwart2011,ferreira2023}.
+
+Controladores clássicos baseados em realimentação são
+amplamente utilizados devido à sua simplicidade e facilidade
+de interpretação. Em paralelo, métodos de aprendizado por
+reforço permitem obter políticas de controle por meio da
+interação com ambientes simulados, aproximando decisões
+de controle por redes neurais \cite{sutton2018,schulman2017}.
+
+O algoritmo Proximal Policy Optimization (PPO) é um método
+de otimização de políticas que utiliza uma função objetivo
+limitada para atualizar iterativamente a política aprendida
+\cite{schulman2017}. O framework RoboRAN disponibiliza
+uma estrutura para treinamento, avaliação e implantação
+de políticas de navegação baseadas em aprendizado por
+reforço em diferentes plataformas robóticas
+\cite{roboran2025}. Neste contexto, o uso de políticas
+pré-treinadas permite investigar seu comportamento em
+condições de avaliação distintas, sem que seja necessário
+realizar um novo treinamento.
+
+Este trabalho propõe uma extensão experimental da avaliação
+apresentada pelo RoboRAN. Em vez de reproduzir integralmente
+o ambiente original baseado em Isaac Lab, utiliza-se o
+checkpoint PPO disponibilizado para a tarefa
+\textit{GoThroughPositions} em um simulador cinemático
+bidimensional independente, desenvolvido em Python. Essa
+abordagem permite ampliar a análise comparativa em três
+geometrias de percurso e cinco poses iniciais, mantendo
+as condições de avaliação iguais para a política neural
+e para um controlador proporcional clássico.
+
+Além da comparação de desempenho, investiga-se um caso
+de falha da política PPO por meio de uma ablação exploratória
+da observação. Nessa etapa, altera-se apenas o bloco de
+entrada associado ao próximo waypoint, preservando os
+pesos da rede e o normalizador do checkpoint. Busca-se,
+assim, examinar preliminarmente a sensibilidade da política
+à informação fornecida em sua entrada.
+
+As contribuições deste trabalho são:
+\begin{itemize}
+    \item extensão experimental da avaliação de uma política
+    PPO pré-treinada do RoboRAN em um simulador cinemático 2D
+    independente, com três trajetórias e cinco poses iniciais;
+    \item comparação quantitativa da política neural com um
+    controlador proporcional clássico, sob condições
+    equivalentes, considerando sucesso, passos, distância
+    percorrida e erro final;
+    \item investigação exploratória da sensibilidade da
+    política à representação do próximo waypoint, por meio
+    de uma ablação que mantém os pesos da rede inalterados.
+\end{itemize}
+
+A contribuição não consiste na proposição de um novo algoritmo
+de aprendizado por reforço, mas na ampliação experimental da
+avaliação da política disponibilizada e na análise de um
+comportamento específico relacionado à representação da
+observação. As conclusões são limitadas ao modelo cinemático,
+ao checkpoint e aos cenários efetivamente avaliados.
+
+\section{Trabalhos relacionados}
+
+Schulman et al. propuseram o PPO como um algoritmo de
+gradiente de política que permite múltiplas atualizações
+sobre os dados coletados, buscando estabilidade e
+simplicidade de implementação \cite{schulman2017}.
+A fundamentação geral do aprendizado por reforço e da
+interação agente-ambiente é apresentada por Sutton e
+Barto \cite{sutton2018}.
+
+O RoboRAN, utilizado como referência neste estudo, propõe
+um framework unificado para treinamento e implantação de
+políticas de navegação robótica baseadas em aprendizado
+por reforço. O trabalho apresenta diferentes plataformas
+e tarefas, incluindo navegação de robôs terrestres
+\cite{roboran2025}. A biblioteca skrl, utilizada no
+ecossistema de aprendizado por reforço associado ao
+checkpoint, fornece componentes modulares para
+implementação de algoritmos dessa natureza
+\cite{skrl2023}.
+
+Em relação ao controle de robôs diferenciais, modelos
+cinemáticos permitem relacionar velocidades linear e
+angular à evolução da posição e da orientação do robô.
+Esses fundamentos são discutidos em textos de robótica
+móvel e em estudos sobre modelagem e controle de
+plataformas diferenciais \cite{siegwart2011,ferreira2023}.
+
+Este estudo não busca reproduzir integralmente o ambiente
+de treinamento do RoboRAN. A proposta é avaliar o
+comportamento de um checkpoint disponibilizado pelo
+framework em um ambiente cinemático simplificado e
+compará-lo com uma referência clássica, além de investigar
+uma alteração controlada na representação da observação.
+
+\section{Fundamentação e metodologia}
+
+\subsection{Modelo cinemático}
+
+O robô é representado por sua pose no plano,
+$q=(x,y,\theta)$, em que $x$ e $y$ representam a posição
+e $\theta$ representa a orientação. As velocidades de
+controle são a velocidade linear $v$ e a velocidade
+angular $\omega$. O modelo cinemático utilizado é:
+
+\begin{equation}
+\dot{x}=v\cos(\theta),
+\end{equation}
+
+\begin{equation}
+\dot{y}=v\sin(\theta),
+\end{equation}
+
+\begin{equation}
+\dot{\theta}=\omega.
+\end{equation}
+
+A integração numérica é realizada com passo temporal
+$\Delta t=0{,}1$ s. O modelo é cinemático e não representa
+dinâmica dos motores, colisões ou escorregamento.
+
+\subsection{Política baseada em PPO}
+
+A política avaliada utiliza um checkpoint pré-treinado
+do RoboRAN para a tarefa \textit{GoThroughPositions},
+associada ao robô Turtlebot2. A rede possui 11 entradas,
+camadas ocultas com 128, 64 e 32 neurônios e duas saídas.
+As camadas ocultas utilizam ativação ELU e a saída utiliza
+a função tangente hiperbólica.
+
+A inferência utiliza os pesos do checkpoint e o
+pré-processador de estados armazenado junto ao modelo.
+Não foi realizado novo treinamento. Para os experimentos
+comparativos, utiliza-se a saída determinística da
+política.
+
+A observação contém velocidades do robô, distância e
+erro angular em relação ao objetivo atual, informações
+relativas ao próximo objetivo e as últimas ações
+executadas. A dimensão total é de 11 elementos.
+
+\subsection{Controlador clássico}
+
+A linha de base é um controlador proporcional que calcula
+o erro angular em relação ao objetivo e ajusta as
+velocidades linear e angular. A velocidade angular é
+proporcional ao erro de orientação, enquanto a velocidade
+linear é reduzida quando o robô está distante da direção
+desejada:
+
+\begin{equation}
+\omega = 1{,}5 e_\theta,
+\end{equation}
+
+\begin{equation}
+v = 0{,}5\min(1,d)\max(0,\cos(e_\theta)),
+\end{equation}
+
+em que $d$ é a distância ao objetivo e $e_\theta$ é o
+erro angular normalizado. Os comandos são limitados aos
+intervalos definidos para a interface de ação.
+
+\subsection{Análise da observação}
+
+Foi realizada uma ablação exploratória na qual o bloco
+de três elementos associado ao próximo objetivo é
+substituído pelo vetor $[0,1,0]$. Os pesos da rede e o
+pré-processador permanecem inalterados. Essa alteração
+permite investigar a sensibilidade da política à
+representação fornecida como entrada, sem caracterizar
+uma correção comprovada do modelo original.
+
+
+
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  bloco/.style={
+    draw, rounded corners, align=center,
+    minimum width=2.7cm, minimum height=0.9cm,
+    font=\footnotesize
+  },
+  seta/.style={-{Latex[length=2mm]}, thick}
+]
+
+\node[bloco] (obs) at (0,0)
+{Observação\\estado atual e objetivos};
+
+\node[bloco] (ppo) at (4,1.2)
+{Política PPO\\checkpoint e normalizador};
+
+\node[bloco] (classico) at (4,-1.2)
+{Controlador clássico\\proporcional};
+
+\node[bloco] (sim) at (8,0)
+{Simulador cinemático 2D\\robô diferencial};
+
+\node[bloco] (metricas) at (12,0)
+{Métricas\\sucesso, passos,\\distância e erro final};
+
+\draw[seta] (obs.east) -- (ppo.west);
+\draw[seta] (obs.east) -- (classico.west);
+\draw[seta] (ppo.east) -- (sim.north west);
+\draw[seta] (classico.east) -- (sim.south west);
+\draw[seta] (sim.east) -- (metricas.west);
+
+\draw[seta] (sim.south) -- (8,-2.5)
+  -- node[midway,below,font=\footnotesize]
+  {estado atualizado} (0,-2.5)
+  -- (obs.south);
+
+\end{tikzpicture}
+\caption{Fluxo de observação, decisão, execução e realimentação no ambiente experimental, considerando três trajetórias e cinco condições iniciais.}
+\label{fig:arquitetura}
+\end{figure*}
+
+
+
+\section{Implementação e experimentos}
+
+O simulador foi desenvolvido em Python, utilizando
+NumPy para o modelo cinemático e PyTorch para a inferência
+da política neural. O ambiente considera tolerância de
+0,3 m para alcance de cada objetivo e limite máximo de
+500 passos por episódio.
+
+
+\subsection{Possibilidade de integração com ROS 2}
+
+Embora os experimentos deste trabalho tenham sido
+executados em um ambiente Python independente, a
+arquitetura permite uma futura integração com ROS 2 \cite{rosconcepts}.
+Nessa configuração, um nó de estado do robô poderia
+receber dados de odometria por meio da mensagem
+\texttt{nav\_msgs/Odometry}, enquanto um nó de inferência
+executaria a política PPO e publicaria comandos de
+velocidade utilizando \texttt{geometry\_msgs/Twist} \cite{rosinterfaces}.
+Um nó de controle clássico poderia implementar a
+estratégia de referência, permitindo alternar entre
+os controladores sem modificar a interface de
+comunicação com o robô. Essa integração constitui
+uma possibilidade de extensão do trabalho, não uma
+funcionalidade implementada ou avaliada nos
+experimentos apresentados.
+
+Foram avaliadas três geometrias: trajetória em L,
+trajetória em U e trajetória em zigue-zague. Cada
+geometria foi executada a partir de cinco poses iniciais,
+totalizando 15 episódios por controlador e 30 execuções
+na comparação principal.
+
+As métricas utilizadas foram taxa de sucesso, número de
+passos, distância percorrida e erro final em relação ao
+objetivo. Os resultados agregados são apresentados como
+média e desvio-padrão amostral entre as cinco condições
+iniciais de cada trajetória.
+
+\section{Resultados e discussão}
+
+\subsection{Comparação entre controladores}
+
+
+\begin{table*}[!t]
+\centering
+\caption{Resultados da comparação entre os controladores}
+\label{tab:resultados}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{llrrrr}
+\toprule
+Trajetória & Controlador & Sucesso (\%) &
+Passos (média $\pm$ DP) &
+Distância (média $\pm$ DP) &
+Erro final (média $\pm$ DP) \\
+\midrule
+L & PPO & 100 & $163{,}60 \pm 16{,}86$ & $8{,}536 \pm 1{,}057$ & $0{,}276 \pm 0{,}019$ \\
+L & Clássico & 100 & $136{,}40 \pm 6{,}43$ & $4{,}048 \pm 0{,}389$ & $0{,}293 \pm 0{,}003$ \\
+U & PPO & 100 & $208{,}60 \pm 25{,}66$ & $10{,}850 \pm 1{,}457$ & $0{,}275 \pm 0{,}022$ \\
+U & Clássico & 100 & $167{,}80 \pm 5{,}36$ & $5{,}175 \pm 0{,}381$ & $0{,}290 \pm 0{,}006$ \\
+Zigue-zague & PPO & 80 & $207{,}60 \pm 164{,}18$ & $12{,}387 \pm 11{,}048$ & $0{,}830 \pm 1{,}231$ \\
+Zigue-zague & Clássico & 100 & $169{,}60 \pm 8{,}65$ & $5{,}145 \pm 0{,}661$ & $0{,}289 \pm 0{,}003$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+Os valores representam a média e o desvio-padrão amostral
+das cinco condições iniciais de cada trajetória. A taxa
+de sucesso corresponde à proporção de episódios que
+alcançaram todos os objetivos dentro do limite de passos.
+
+
+\subsection{Análise da falha na trajetória em zigue-zague}
+
+
+O episódio C3 da trajetória em zigue-zague foi a única
+falha da política PPO na bateria fatorial. Partindo da
+pose $(0,0{,}5,0)$, a política não alcançou nenhum dos
+três objetivos e atingiu o limite de 500 passos. A
+distância percorrida foi de 32,077 m e o erro final foi
+de 3,031 m. Na mesma condição, o controlador clássico
+completou o percurso em 177 passos, percorrendo 5,560 m.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{falha_ppo_c3.png}
+\caption{Falha da política PPO original na trajetória em
+zigue-zague, condição inicial C3.}
+\label{fig:falha}
+\end{figure}
+
+A falha influencia fortemente a média e o desvio-padrão
+do PPO nessa trajetória. Por isso, a média de passos e
+a distância devem ser interpretadas em conjunto com a
+taxa de sucesso, e não isoladamente.
+
+
+\subsection{Ablação da representação da observação}
+
+
+Na análise exploratória, a substituição do bloco de
+observação associado ao próximo objetivo foi avaliada
+nas mesmas cinco poses iniciais da trajetória em
+zigue-zague. A política original obteve quatro sucessos
+em cinco episódios (80\%). A variante obteve cinco
+sucessos em cinco episódios (100\%), com média de
+$137{,}0 \pm 15{,}60$ passos e distância de
+$8{,}158 \pm 1{,}294$ m.
+
+\begin{table}[!t]
+\centering
+\caption{Resultado da ablação na trajetória em zigue-zague}
+\label{tab:ablacao}
+\begin{tabular}{lrr}
+\toprule
+Configuração & Sucesso & Passos (média $\pm$ DP) \\
+\midrule
+PPO original & 80\% & $207{,}60 \pm 164{,}18$ \\
+PPO variante & 100\% & $137{,}00 \pm 15{,}60$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{ablation_ppo.png}
+\caption{Comparação da taxa de sucesso na análise
+exploratória da observação.}
+\label{fig:ablacao}
+\end{figure}
+
+O resultado sugere sensibilidade da política à
+representação da observação. Entretanto, como a análise
+foi realizada em apenas cinco condições iniciais e
+modificou a entrada fornecida à rede, não permite
+concluir que a alteração seja uma correção geral ou
+que exista uma relação causal definitiva.
+
+
+\subsection{Limitações}
+
+Os experimentos foram realizados em um simulador
+cinemático bidimensional próprio. Portanto, os resultados
+não representam uma reprodução integral do ambiente
+Isaac Lab utilizado no treinamento original, nem uma
+validação em robô físico. A política foi avaliada por
+inferência determinística e em um conjunto limitado de
+trajetórias e condições iniciais. A análise da observação
+é exploratória e não permite atribuir causalidade
+definitiva ao comportamento observado.
+
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{taxa_sucesso.png}
+\caption{Taxa de sucesso dos controladores nas três trajetórias.}
+\label{fig:sucesso}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{distancia.png}
+\caption{Distância percorrida pelos controladores nas trajetórias.}
+\label{fig:distancia}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{passos.png}
+\caption{Número de passos por controlador e trajetória.}
+\label{fig:passos}
+\end{figure}
+
+\section{Conclusão}
+
+Este trabalho apresentou uma extensão experimental da
+avaliação de uma política PPO pré-treinada disponibilizada
+pelo framework RoboRAN. A política foi executada em um
+simulador cinemático bidimensional independente e comparada
+a um controlador proporcional clássico em três geometrias
+de percurso e cinco poses iniciais, totalizando 30 execuções
+na avaliação principal.
+
+Os resultados mostraram que ambos os controladores
+completaram todos os episódios nas trajetórias em L e U.
+Na trajetória em zigue-zague, a política PPO obteve 80\%
+de sucesso, enquanto o controlador clássico concluiu os
+cinco episódios. Nas três geometrias, o controlador clássico
+apresentou menores distâncias médias percorridas. Esses
+resultados caracterizam o comportamento observado nas
+condições testadas, não permitindo concluir superioridade
+universal de uma abordagem.
+
+Como contribuição adicional, foi realizada uma ablação
+exploratória do bloco de observação associado ao próximo
+waypoint. Mantendo os pesos da política e o normalizador
+do checkpoint, substituiu-se esse bloco por um vetor fixo
+na entrada do simulador. Na trajetória em zigue-zague,
+a variante completou os cinco cenários avaliados, em
+contraste com os 80\% de sucesso da política original.
+Esse resultado constitui uma evidência preliminar de
+sensibilidade à representação da observação, mas não
+demonstra causalidade definitiva nem garante que a mesma
+alteração produza benefícios em outros cenários.
+
+A contribuição deste estudo está, portanto, na ampliação
+experimental da avaliação do RoboRAN, na comparação com
+um controlador clássico e na investigação inicial de um
+componente da observação da política. Como limitações,
+destacam-se o uso de um modelo cinemático sem obstáculos
+ou dinâmica física detalhada, o número restrito de
+trajetórias e condições iniciais e a utilização de um
+checkpoint específico. O ambiente empregado não reproduz
+integralmente o Isaac Lab utilizado no treinamento original.
+
+Como trabalhos futuros, propõe-se ampliar o conjunto de
+trajetórias e condições iniciais, repetir os testes com
+diferentes sementes quando aplicável, investigar outras
+representações da observação e avaliar a política em
+simuladores físicos mais completos e, posteriormente,
+em uma plataforma robótica real.
+
+\section*{Agradecimentos}
+
+Os autores utilizaram o ChatGPT (OpenAI) para auxiliar na revisão e no aprimoramento da clareza e da organização do resumo. Os autores revisaram as alterações sugeridas e assumem total responsabilidade pelo conteúdo final do manuscrito.
+
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{00}
+
+\bibitem{roboran2025}
+M. M. El Hariry, A. Richard, R. Marsal i Castellarnau et al.,
+``RoboRAN: A Unified Robotics Framework for Reinforcement
+Learning-Based Autonomous Navigation,''
+\textit{Transactions on Machine Learning Research}, 2025,
+doi: 10.48550/arXiv.2505.14526.
+
+\bibitem{schulman2017}
+J. Schulman, F. Wolski, P. Dhariwal, A. Radford, and O. Klimov,
+``Proximal Policy Optimization Algorithms,''
+arXiv:1707.06347, 2017.
+
+\bibitem{siegwart2011}
+R. Siegwart, I. R. Nourbakhsh, and D. Scaramuzza,
+\textit{Introduction to Autonomous Mobile Robots},
+2nd ed. Cambridge, MA, USA: MIT Press, 2011.
+
+\bibitem{sutton2018}
+R. S. Sutton and A. G. Barto,
+\textit{Reinforcement Learning: An Introduction},
+2nd ed. Cambridge, MA, USA: MIT Press, 2018.
+
+\bibitem{ferreira2023}
+M. Ferreira, L. Moreira, and A. Lopes,
+``Differential drive kinematics and odometry for a mobile
+robot using TwinCAT,''
+\textit{Electronic Research Archive}, vol. 31, no. 4,
+pp. 1789--1803, 2023, doi: 10.3934/era.2023092.
+
+\bibitem{skrl2023}
+A. Serrano-Muñoz, D. Chrysostomou, S. Bøgh, and
+N. Arana-Arexolaleiba,
+``skrl: Modular and Flexible Library for Reinforcement
+Learning,''
+\textit{Journal of Machine Learning Research},
+vol. 24, no. 254, pp. 1--9, 2023.
+
+\bibitem{rosconcepts}
+Open Robotics, ``ROS 2: Concepts,'' documentação oficial.
+[Online]. Available: \url{https://docs.ros.org/}
+
+\bibitem{rosinterfaces}
+Open Robotics, ``Topics, services, and actions,''
+documentação oficial do ROS 2.
+[Online]. Available:
+\url{https://docs.ros.org/en/rolling/How-To-Guides/Topics-Services-Actions.html}
+
+\end{thebibliography}
+
+\end{document}

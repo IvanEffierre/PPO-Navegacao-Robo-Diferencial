@@ -36,7 +36,7 @@ entrega_final/
 ├── slides/
 │   └── Avaliação de uma Política PPO Pré-treinada(apresentação).pdf
 ├── video/
-│   └── comparacao_turtlebot.mp4
+│   └── comparacao_turtlebot.mp4 + vídeo de bônus compilado
 |   └── Vídeos Simulação.mp4
 └── README.md
 ```
@@ -261,22 +261,27 @@ Na trajetória ZigueZague, a política PPO original apresentou uma falha. A vari
 
 A ablação sugere sensibilidade da política à informação fornecida nesse bloco de observação. Entretanto, os resultados não estabelecem, isoladamente, uma relação causal nem permitem afirmar superioridade universal da variante.
 
-## 8. 🗂️ Proveniência e licenças
+## 8. 🗂️ Proveniência, atribuição e licenças
 
 O trabalho toma como referência os seguintes repositórios públicos:
 
-- RoboRAN-Code: [https://github.com/snt-spacer/RoboRAN-Code](https://github.com/snt-spacer/RoboRAN-Code)
-- RoboRAN-deploy-to-robot: [https://github.com/snt-spacer/RoboRAN-deploy-to-robot](https://github.com/snt-spacer/RoboRAN-deploy-to-robot)
+RoboRAN-Code: https://github.com/snt-spacer/RoboRAN-Code
 
-O repositório RoboRAN-Code contém uma licença BSD 3-Clause e um arquivo LICENSE-mimic com referência à licença Apache 2.0. Essas informações referem-se aos arquivos de licença encontrados naquele repositório e não devem ser interpretadas automaticamente como licença de todos os artefatos ou pesos distribuídos separadamente.
+RoboRAN-deploy-to-robot: https://github.com/snt-spacer/RoboRAN-deploy-to-robot
+
+Isaac Lab: https://github.com/isaac-sim/IsaacLab
+
+O repositório RoboRAN-Code contém uma licença BSD 3-Clause e um arquivo LICENSE-mimic com referência à licença Apache 2.0. O repositório Isaac Lab disponibiliza código sob a licença BSD 3-Clause. Essas informações referem-se aos respectivos projetos e não devem ser interpretadas automaticamente como licença de todos os artefatos, modelos ou pesos distribuídos separadamente.
 
 O repositório RoboRAN-deploy-to-robot não apresentou arquivo LICENSE na raiz durante a inspeção realizada.
 
-O checkpoint utilizado nesta avaliação foi identificado como diferente, por hash SHA-256, dos arquivos `best_agent.pt` encontrados no repositório de deploy. Sua licença e sua cadeia completa de distribuição não foram determinadas de forma conclusiva nesta entrega.
+O checkpoint utilizado nesta avaliação foi identificado como diferente, por hash SHA-256, dos arquivos best_agent.pt encontrados no repositório de deploy. Sua licença e sua cadeia completa de distribuição não foram determinadas de forma conclusiva nesta entrega.
 
-Assim, a presença do checkpoint no pacote documenta o artefato utilizado experimentalmente, mas não constitui declaração de licença ou autorização de redistribuição pública. A publicação externa dos pesos deve aguardar a confirmação das permissões correspondentes.
+Assim, a presença do checkpoint no pacote documenta o artefato utilizado experimentalmente, mas não constitui declaração de licença ou autorização de redistribuição pública. A publicação externa dos pesos deve respeitar as condições de distribuição e aguardar a confirmação das permissões correspondentes.
 
-Os scripts, adaptações e experimentos específicos desta avaliação devem ser distinguidos dos componentes e materiais de terceiros utilizados como referência.
+Os scripts, adaptações, simulador cinemático 2D, experimentos comparativos e análise de ablação desenvolvidos nesta avaliação constituem a contribuição experimental própria do trabalho e devem ser distinguidos dos componentes e materiais de terceiros utilizados como referência.
+
+Os componentes originais permanecem sujeitos às suas respectivas licenças, avisos de copyright e condições de atribuição.
 
 ## 9. 🔖 Artefatos da entrega
 
